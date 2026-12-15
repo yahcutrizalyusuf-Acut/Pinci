@@ -1,5 +1,5 @@
 /** O11 Rapor mingguan: per mapel, penyebab salah, rekor, menit belajar. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -34,7 +34,7 @@ function Angka({ besar, satuan, label, bawah, naik }: { besar: string; satuan?: 
 }
 
 export default function Rapor() {
-  const { daftarAnak } = useData();
+  const { daftarAnak, repo } = useData();
   const [pilih, setPilih] = useState(daftarAnak[0]?.id ?? '');
   const anak = daftarAnak.find((a) => a.id === pilih) ?? daftarAnak[0];
   const data = useMuat(
@@ -60,6 +60,11 @@ export default function Rapor() {
     null,
     [anak?.id],
   );
+  // Pantau uji: "orang tua membuka rapor" (hanya bila catatan pemakaian disetujui, sekali sehari).
+  const anakId = anak?.id;
+  useEffect(() => {
+    if (anakId) void repo.bukaLayar(anakId, 'rapor').catch(() => undefined);
+  }, [repo, anakId]);
   if (!anak) return null;
   const bagikan = () => {
     if (!data) return;

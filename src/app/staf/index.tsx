@@ -74,6 +74,7 @@ export default function PintuStaf() {
   const urusUang = profil.peran === 'super_admin' || profil.peran === 'admin';
   const halaman = process.env.EXPO_PUBLIC_HALAMAN_URL;
   const menu: { judul: string; sub: string; buka: () => void }[] = [
+    { judul: 'Pantau uji keluarga', sub: 'Siapa latihan rutin, siapa berhenti, kemajuan Hitung Kilat, pemakaian orang tua', buka: () => router.push('/staf/pantau') },
     ...(urusUang
       ? [
           { judul: 'Langganan', sub: 'Masa coba, catat pembayaran QRIS, aktifkan', buka: () => router.push('/staf/langganan') },

@@ -134,6 +134,7 @@ export default function PapanKelasLayar() {
         );
       })}
       <PesanGalat teks={pesan} />
+      <Tombol label="Pantau uji keluarga" ortu varian="garis" onPress={() => router.push({ pathname: '/staf/pantau', params: { kelas: id } })} />
       <Tombol label="Muat ulang" ortu varian="garis" onPress={muat} />
     </LatarStaf>
   );

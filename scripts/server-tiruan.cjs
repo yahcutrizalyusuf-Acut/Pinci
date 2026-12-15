@@ -305,6 +305,49 @@ function rpc(nama, uid, badan) {
       });
     return { status: 200, isi: { kelas: k, hari_ini: hariWib(), pantauan_hari_ini: pantauan.has(`${k.id}:${hariWib()}`), anak: isi } };
   }
+  if (nama === 'pantau_uji') {
+    const k = kelasSaya(uid).find((x) => x.id === badan.p_kelas_id);
+    if (!k) return { status: 403, isi: { message: 'tidak_boleh' } };
+    const hari = hariWib();
+    const awal = (n) => Date.parse(`${hari}T00:00:00+07:00`) - (n - 1) * 86_400_000;
+    const sesi = [...tabelDari('sesi').values()];
+    const pakai = [...tabelDari('catatan_pemakaian').values()];
+    const jaw = [...tabelDari('jawaban_pertanyaan').values()];
+    const isi = anggotaAktif()
+      .filter((a) => a.kelas_id === k.id)
+      .map((a) => {
+        const an = tabelDari('anak').get(a.anak_id) || {};
+        const milik = sesi.filter((x) => x.anak_id === a.anak_id);
+        const sejak = (n) => milik.filter((x) => Date.parse(x.mulai) >= awal(n));
+        const hariAktif = (n) => new Set(sejak(n).map((x) => hariWib(Date.parse(x.mulai)))).size;
+        const menit = (d) => Math.round(d.reduce((t, x) => t + (x.durasi_detik ?? x.durasiDetik ?? 0), 0) / 60);
+        const harian = Array.from({ length: 14 }, (_, i) => {
+          const tgl = hariWib(awal(14) + i * 86_400_000 + 3_600_000);
+          return menit(milik.filter((x) => x.jenis !== 'game' && hariWib(Date.parse(x.mulai)) === tgl));
+        });
+        const jenis7 = {};
+        for (const x of sejak(7)) jenis7[x.jenis] = (jenis7[x.jenis] ?? 0) + 1;
+        const kilat = milik.filter((x) => x.jenis === 'kilat' && x.mode === 'sendiri').sort((p, q) => p.mulai.localeCompare(q.mulai));
+        const rata = (d) => (d.length ? Math.round((d.reduce((t, x) => t + (x.durasi_detik ?? x.durasiDetik) / x.jumlah, 0) / d.length) * 10) / 10 : null);
+        const akhir3 = kilat.slice(-3);
+        const terbaru = {};
+        for (const j of jaw.filter((x) => x.keluarga_id === an.keluarga_id).sort((p, q) => p.waktu.localeCompare(q.waktu))) terbaru[j.kode] = j.jawaban;
+        const buka = (layar) => pakai.filter((c) => c.anak_id === a.anak_id && c.kejadian === 'buka_layar' && c.layar === layar && Date.parse(c.waktu) >= awal(7)).length;
+        return {
+          anak_id: a.anak_id, nama: an.nama, kelas: an.kelas, hewan: an.hewan, masuk: a.masuk,
+          terakhir_latihan: milik.map((x) => x.selesai).sort().pop() ?? null,
+          hari_aktif_7: hariAktif(7), hari_aktif_14: hariAktif(14), menit_harian: harian,
+          menit_belajar_7: menit(sejak(7).filter((x) => x.jenis !== 'game')), menit_main_7: menit(sejak(7).filter((x) => x.jenis === 'game')),
+          jenis_7: jenis7, dampingi_7: sejak(7).filter((x) => x.mode === 'dampingi').length,
+          kilat: { lembar: kilat.length, tahap: kilat.length ? Math.max(...kilat.map((x) => x.level ?? 1)) : null, detik_awal: rata(kilat.slice(0, 3)), detik_akhir: rata(akhir3),
+                   persen_akhir: akhir3.length ? Math.round((100 * akhir3.reduce((t, x) => t + x.benar, 0)) / akhir3.reduce((t, x) => t + x.jumlah, 0)) : null },
+          setuju_pemakaian: setujuPakai.get(a.anak_id) === true, rapor_dibuka_7: buka('rapor'), dampingi_dibuka_7: buka('dampingi'),
+          jawaban_ortu: terbaru, masukan: [...tabelDari('masukan').values()].filter((m) => m.keluarga_id === an.keluarga_id).length,
+        };
+      })
+      .sort((p, q) => String(p.nama).localeCompare(String(q.nama)));
+    return { status: 200, isi: { hari_ini: hari, anak: isi } };
+  }
   if (nama === 'gabung_kelas') {
     if (!peran || peran.jenis !== 'ortu') return { status: 403, isi: { message: 'bukan_orang_tua' } };
     const an = tabelDari('anak').get(badan.p_anak_id);
@@ -584,5 +627,41 @@ const server = http.createServer(async (req, res) => {
     return kirimJson(res, 500, { message: String(e && e.message) });
   }
 });
+
+// CONTOH_UJI=1: isi contoh kelas "Uji Keluarga" dengan 4 anak dan riwayat latihan 14 hari (untuk melihat layar Pantau Uji).
+if (process.env.CONTOH_UJI === '1') {
+  const kid = uuid();
+  kelas.set(kid, { id: kid, nama: 'Uji Keluarga Des', mitra_id: null, pengawas_id: null, kode: 'UJKLGA', kapasitas: 12, aktif: true });
+  const hariLalu = (n, jam = 16) => new Date(Date.now() - n * 86_400_000 + (jam - 12) * 3_600_000).toISOString();
+  const contoh = [
+    { nama: 'Yusuf', kelas: 4, hewan: 'kucing', hari: [13, 12, 10, 9, 8, 6, 5, 4, 3, 2, 1, 0], kilat: [4, 3.6, 3.3, 3, 2.8, 2.6, 2.4], setuju: true, rapor: 3, sapa: 'Bunda' },
+    { nama: 'Nisa', kelas: 2, hewan: 'gajah', hari: [12, 11, 9, 5, 2], kilat: [5, 4.8, 4.9, 4.5], setuju: true, rapor: 1, sapa: 'Ayah' },
+    { nama: 'Dafi', kelas: 5, hewan: 'ikan', hari: [13, 12, 11, 10], kilat: [3.5, 3.4], setuju: false, rapor: 0, sapa: 'Bunda' },
+    { nama: 'Lina', kelas: 3, hewan: 'kucing', hari: [], kilat: [], setuju: false, rapor: 0, sapa: 'Ayah' },
+  ];
+  for (const c of contoh) {
+    const kel = uuid();
+    const an = uuid();
+    keluarga.set(kel, { sapaan_ortu: c.sapa });
+    tabelDari('anak').set(an, { id: an, keluarga_id: kel, nama: c.nama, kelas: c.kelas, hewan: c.hewan });
+    anggota.push({ id: uuid(), kelas_id: kid, anak_id: an, keluarga_id: kel, paket: 'lengkap', masuk: hariLalu(14, 9), keluar: null, coba_sampai: hariLalu(-7) });
+    setujuPakai.set(an, c.setuju);
+    const baris = (o) => tabelDari('sesi').set(uuid(), { id: uuid(), keluarga_id: kel, anak_id: an, mode: 'sendiri', kelas: c.kelas, benar: 0, jumlah: 0, ...o });
+    c.hari.forEach((h, i) => {
+      baris({ jenis: 'lancar', mulai: hariLalu(h), selesai: hariLalu(h), durasi_detik: 420, benar: 18, jumlah: 20 });
+      if (i % 3 === 0) baris({ jenis: 'game', mulai: hariLalu(h, 17), selesai: hariLalu(h, 17), durasi_detik: 900 });
+      if (i % 4 === 1) baris({ jenis: 'inggris', mulai: hariLalu(h, 18), selesai: hariLalu(h, 18), durasi_detik: 600 });
+      if (i === 2) baris({ jenis: 'lancar', mode: 'dampingi', mulai: hariLalu(h, 19), selesai: hariLalu(h, 19), durasi_detik: 300, benar: 20, jumlah: 20 });
+    });
+    const n = c.kelas <= 2 ? 30 : 50;
+    c.kilat.forEach((d, i) => {
+      const h = c.hari[Math.min(i * 2, c.hari.length - 1)] ?? 1;
+      baris({ jenis: 'kilat', level: i >= 4 ? 2 : 1, mulai: hariLalu(h, 15), selesai: hariLalu(h, 15), durasi_detik: Math.round(d * n), benar: n - (i % 3), jumlah: n });
+    });
+    for (let r = 0; r < c.rapor; r++) tabelDari('catatan_pemakaian').set(uuid(), { id: uuid(), keluarga_id: kel, anak_id: an, kejadian: 'buka_layar', layar: 'rapor', waktu: hariLalu(r * 2 + 1) });
+    if (c.setuju) tabelDari('jawaban_pertanyaan').set(uuid(), { id: uuid(), keluarga_id: kel, kode: 'O06', jawaban: c.nama === 'Yusuf' ? '3 kali atau lebih' : '1–2 kali', waktu: hariLalu(2) });
+    if (c.nama === 'Yusuf') tabelDari('jawaban_pertanyaan').set(uuid(), { id: uuid(), keluarga_id: kel, kode: 'O11', jawaban: 'Senang', waktu: hariLalu(3) });
+  }
+}
 
 server.listen(PORT, () => console.log(`Server tiruan Supabase di http://localhost:${PORT} (masuk anonim ${ANON ? 'nyala' : 'mati'})`));

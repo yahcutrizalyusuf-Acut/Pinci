@@ -520,6 +520,17 @@ export class Repositori {
     return true;
   }
 
+  /**
+   * Orang tua membuka Rapor atau Mode Dampingi: dicatat paling banyak sekali sehari per anak per layar,
+   * hanya bila orang tua menyetujui catatan pemakaian (untuk halaman Pantau Uji staf).
+   */
+  async bukaLayar(anakId: string, layar: 'rapor' | 'dampingi') {
+    const kunci = `layar:${layar}:${anakId}`;
+    const hari = tanggalLokal();
+    if ((await this.nilai<string>(kunci)) === hari) return;
+    if (await this.catatPemakaian(anakId, 'buka_layar', layar)) await this.gudang.pasang('nilai', { id: kunci, anak_id: anakId, isi: JSON.stringify(hari) });
+  }
+
   /** "Aplikasi dibuka" dicatat paling banyak sekali sehari per anak. */
   async bukaAplikasi(anakId: string) {
     const kunci = `buka:${anakId}`;

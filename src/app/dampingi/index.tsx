@@ -1,5 +1,6 @@
 /** D2 Menu kegiatan Mode Dampingi. */
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useData, useMuat } from '@/data/konteks';
@@ -29,9 +30,13 @@ function Kegiatan({ emoji, judul, sub, onPress, nonaktif }: { emoji: string; jud
 export default function MenuDampingi() {
   const router = useRouter();
   const { mapel, topik } = useLocalSearchParams<{ mapel?: string; topik?: string }>();
-  const { anakAktif, daftarAnak, pilihAnak, keluarga } = useData();
+  const { anakAktif, daftarAnak, pilihAnak, keluarga, repo } = useData();
   const sapaan = keluarga?.sapaanOrtu ?? 'Ayah';
   const tkaBuka = useMuat(async (r) => (anakAktif ? tkaTerbukaUntuk(r, anakAktif.id) : false), false, [anakAktif?.id]);
+  const anakId = anakAktif?.id;
+  useEffect(() => {
+    if (anakId) void repo.bukaLayar(anakId, 'dampingi').catch(() => undefined);
+  }, [repo, anakId]);
   if (!anakAktif) return null;
   const k6 = paketLengkap(anakAktif.kelas);
   return (
