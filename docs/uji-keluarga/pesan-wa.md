@@ -1,10 +1,10 @@
 # Pesan WhatsApp untuk keluarga penguji
 
-Ganti bagian dalam [kurung siku] sebelum dikirim. Kirim berkas **Panduan-Uji-Coba-Pintar-Main.pdf** dan berkas **APK** bersama pesan 2.
+Ganti bagian dalam [kurung siku] sebelum dikirim. Salam pembuka boleh disesuaikan dengan kebiasaan Acut. Kirim berkas **Panduan-Uji-Coba-Pintar-Main.pdf** dan berkas **APK** bersama pesan 2.
 
 ## Pesan 1 — ajakan
 
-Assalamualaikum [Bapak/Ibu nama]. Saya Acut. Saya sedang menyiapkan aplikasi belajar untuk anak SD, namanya *Pintar Main*: latihan Matematika, membaca, dan Bahasa Inggris, singkat 10–15 menit sehari, tanpa iklan.
+Halo [Bapak/Ibu nama]. Saya Acut. Saya sedang menyiapkan aplikasi belajar untuk anak SD, namanya *Pintar Main*: latihan Matematika, membaca, dan Bahasa Inggris, singkat 10–15 menit sehari, tanpa iklan.
 
 Sebelum dirilis, saya ingin mencobanya bersama beberapa keluarga selama *2 minggu, gratis*. Apakah [nama anak] (kelas [x]) mau ikut mencoba? Saya hanya minta Bapak/Ibu membiarkan anak memakainya sendiri, lalu menjawab 3 pertanyaan singkat di akhir.
 
