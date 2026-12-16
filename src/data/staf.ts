@@ -487,3 +487,62 @@ export interface LaporanMingguan {
 export async function laporanMingguan(opsi: OpsiSupabase): Promise<LaporanMingguan> {
   return rpc<LaporanMingguan>(opsi, 'laporan_mingguan');
 }
+
+// ---------- pantau uji keluarga (20261215000000_pantau_uji.sql) ----------
+
+export interface AnakPantau {
+  anakId: string;
+  nama: string;
+  kelas: number;
+  hewan: string;
+  masuk: string;
+  terakhirLatihan: string | null;
+  hariAktif7: number;
+  hariAktif14: number;
+  /** menit belajar per hari, 14 hari (lama → baru), tanpa game */
+  menitHarian: number[];
+  menitBelajar7: number;
+  menitMain7: number;
+  /** banyak sesi per jenis, 7 hari */
+  jenis7: Record<string, number>;
+  dampingi7: number;
+  kilat: { lembar: number; tahap: number | null; detikAwal: number | null; detikAkhir: number | null; persenAkhir: number | null };
+  setujuPemakaian: boolean;
+  raporDibuka7: number;
+  dampingiDibuka7: number;
+  /** jawaban pertanyaan mingguan terbaru keluarga (kode → jawaban) */
+  jawabanOrtu: Record<string, string>;
+  masukan: number;
+}
+
+export async function pantauUji(opsi: OpsiSupabase, kelasId: string): Promise<{ hariIni: string; anak: AnakPantau[] }> {
+  const d = await rpc<{ hari_ini: string; anak: Record<string, unknown>[] }>(opsi, 'pantau_uji', { p_kelas_id: kelasId });
+  const angka = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+  return {
+    hariIni: d.hari_ini,
+    anak: d.anak.map((a) => {
+      const k = (a.kilat ?? {}) as Record<string, unknown>;
+      return {
+        anakId: String(a.anak_id),
+        nama: String(a.nama),
+        kelas: Number(a.kelas),
+        hewan: String(a.hewan),
+        masuk: String(a.masuk),
+        terakhirLatihan: (a.terakhir_latihan as string | null) ?? null,
+        hariAktif7: Number(a.hari_aktif_7 ?? 0),
+        hariAktif14: Number(a.hari_aktif_14 ?? 0),
+        menitHarian: ((a.menit_harian as unknown[]) ?? []).map(Number),
+        menitBelajar7: Number(a.menit_belajar_7 ?? 0),
+        menitMain7: Number(a.menit_main_7 ?? 0),
+        jenis7: (a.jenis_7 as Record<string, number>) ?? {},
+        dampingi7: Number(a.dampingi_7 ?? 0),
+        kilat: { lembar: Number(k.lembar ?? 0), tahap: angka(k.tahap), detikAwal: angka(k.detik_awal), detikAkhir: angka(k.detik_akhir), persenAkhir: angka(k.persen_akhir) },
+        setujuPemakaian: a.setuju_pemakaian === true,
+        raporDibuka7: Number(a.rapor_dibuka_7 ?? 0),
+        dampingiDibuka7: Number(a.dampingi_dibuka_7 ?? 0),
+        jawabanOrtu: (a.jawaban_ortu as Record<string, string>) ?? {},
+        masukan: Number(a.masukan ?? 0),
+      };
+    }),
+  };
+}

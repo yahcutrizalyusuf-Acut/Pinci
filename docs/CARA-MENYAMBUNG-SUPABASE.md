@@ -146,6 +146,12 @@ Lulus kalau tidak ada pesan "GAGAL". Tabel `cerita_ulang` hanya berisi centang o
 
 Tempel dan **Run** di SQL Editor: `supabase/migrations/20261112000000_hitung_kilat.sql`, lalu ujinya `20261112000100_uji_hitung_kilat.sql`. Lulus kalau tidak ada pesan "GAGAL". Migrasi ini hanya menambah jenis sesi `kilat` supaya hasil Hitung Kilat bisa tersimpan di server.
 
+## Pantau uji keluarga (15 Des 2026)
+
+1. Tempel dan **Run** di SQL Editor: `supabase/migrations/20261215000000_pantau_uji.sql`, lalu ujinya `20261215000100_uji_pantau_uji.sql`. Lulus kalau tidak ada pesan "GAGAL".
+2. Di halaman staf (**Kelola kelas dan staf**) buat kelas, misalnya "Uji Keluarga Des", lalu kirim kodenya ke keluarga penguji. Mereka memasukkannya di mode orang tua → Atur → Kelas dan pengawas.
+3. Pantau di halaman staf → **Pantau uji keluarga**, atau tombol **Pantau uji keluarga** di papan kelas.
+
 ## Halaman penjelasan dan brosur
 
 Folder `halaman/`: halaman keluarga (`index.html`), halaman mitra (`mitra.html`), dan brosur cetak (`brosur.html`). Tanpa kuki dan tanpa pelacak; asal pengunjung dicatat dari tautan, misalnya `…/index.html?dari=fb-tka-1`.

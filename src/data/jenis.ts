@@ -203,7 +203,7 @@ export interface CatatanPemakaian {
   id: string;
   keluarga_id: string;
   anak_id: string;
-  kejadian: 'buka_aplikasi' | 'selesai' | 'berhenti';
+  kejadian: 'buka_aplikasi' | 'selesai' | 'berhenti' | 'buka_layar';
   layar: string;
   detik?: number;
   waktu: string;
